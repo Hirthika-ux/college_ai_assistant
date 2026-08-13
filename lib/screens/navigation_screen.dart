@@ -14,6 +14,17 @@ class _NavigationScreenState extends State<NavigationScreen>
     with TickerProviderStateMixin {
   late final AnimationController _pulseController;
   late final AnimationController _rotateController;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  final List<_LocationItem> _locations = const [
+    _LocationItem('A Block', 'CSE & IT', Icons.computer_rounded, Color(0xFF6366F1)),
+    _LocationItem('B Block', 'ECE & EEE', Icons.electrical_services_rounded, Color(0xFF8B5CF6)),
+    _LocationItem('C Block', 'Mech & Civil', Icons.precision_manufacturing_rounded, Color(0xFF06B6D4)),
+    _LocationItem('Library', '8 AM – 6 PM', Icons.auto_stories_rounded, Color(0xFF10B981)),
+    _LocationItem('Canteen', '8 AM – 5 PM', Icons.restaurant_rounded, Color(0xFFF59E0B)),
+    _LocationItem('Admin Block', 'Offices & Cell', Icons.account_balance_rounded, Color(0xFFEF4444)),
+  ];
 
   @override
   void initState() {
@@ -26,6 +37,7 @@ class _NavigationScreenState extends State<NavigationScreen>
 
   @override
   void dispose() {
+    _searchController.dispose();
     _pulseController.dispose();
     _rotateController.dispose();
     super.dispose();
@@ -34,6 +46,12 @@ class _NavigationScreenState extends State<NavigationScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final results = _locations.where((loc) {
+      final q = _searchQuery.trim().toLowerCase();
+      if (q.isEmpty) return true;
+      return loc.title.toLowerCase().contains(q) ||
+          loc.subtitle.toLowerCase().contains(q);
+    }).toList();
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0A0914) : const Color(0xFFF5F3FF),
@@ -89,39 +107,110 @@ class _NavigationScreenState extends State<NavigationScreen>
               ),
             ).animate().fade(delay: 300.ms),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+
+            // Search Bar
+            Container(
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1A1830) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF2D2B55) : Colors.grey.shade200,
+                ),
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (val) => setState(() => _searchQuery = val),
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  color: isDark ? Colors.white : AppColors.textPrimary,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Search campus locations...',
+                  hintStyle: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: isDark ? Colors.grey.shade500 : Colors.grey.shade400,
+                  ),
+                  prefixIcon: Icon(Icons.search_rounded,
+                      color: isDark ? Colors.grey.shade400 : Colors.grey.shade500),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 12),
+                ),
+              ),
+            ).animate().fade(delay: 350.ms),
+
+            const SizedBox(height: 20),
 
             // Location blocks grid
-            Text('CAMPUS LOCATIONS',
-              style: GoogleFonts.inter(
-                fontSize: 10.5, fontWeight: FontWeight.w800,
-                letterSpacing: 1.2, color: AppColors.primary))
-                .animate().fade(delay: 400.ms),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text('CAMPUS LOCATIONS',
+                style: GoogleFonts.inter(
+                  fontSize: 10.5, fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2, color: AppColors.primary)),
+            ).animate().fade(delay: 400.ms),
             const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.6,
-              children: [
-                _LocationCard('A Block', 'CSE & IT', Icons.computer_rounded, const Color(0xFF6366F1), isDark),
-                _LocationCard('B Block', 'ECE & EEE', Icons.electrical_services_rounded, const Color(0xFF8B5CF6), isDark),
-                _LocationCard('C Block', 'Mech & Civil', Icons.precision_manufacturing_rounded, const Color(0xFF06B6D4), isDark),
-                _LocationCard('Library', '8 AM – 6 PM', Icons.auto_stories_rounded, const Color(0xFF10B981), isDark),
-                _LocationCard('Canteen', '8 AM – 5 PM', Icons.restaurant_rounded, const Color(0xFFF59E0B), isDark),
-                _LocationCard('Admin Block', 'Offices & Cell', Icons.account_balance_rounded, const Color(0xFFEF4444), isDark),
-              ].asMap().entries.map((e) =>
-                e.value.animate().fade(delay: Duration(milliseconds: 500 + e.key * 80))
-                    .slideY(begin: 0.1, end: 0)
-              ).toList(),
-            ),
+
+            _buildSearchResults(isDark, results),
 
             const SizedBox(height: 20),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSearchResults(bool isDark, List<_LocationItem> results) {
+    if (results.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.location_off_rounded, size: 40, color: AppColors.primary.withValues(alpha: 0.5)),
+            ),
+            const SizedBox(height: 16),
+            Text('No locations found',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w700, fontSize: 15,
+                color: isDark ? Colors.white : AppColors.textPrimary)),
+            const SizedBox(height: 4),
+            Text('Try a different search term or category',
+              style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500)),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ).animate().fade(duration: 300.ms);
+    }
+
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.6,
+      children: results.asMap().entries.map((e) =>
+        _LocationCard(e.value.title, e.value.subtitle, e.value.icon, e.value.color, isDark)
+          .animate().fade(delay: Duration(milliseconds: 500 + e.key * 80))
+          .slideY(begin: 0.1, end: 0)
+      ).toList(),
     );
   }
 
@@ -278,7 +367,7 @@ class _GridPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
     // Diagonal dots at intersections
-    final dotPaint = Paint()..color = color.withValues(alpha: color.opacity * 1.5);
+    final dotPaint = Paint()..color = color.withValues(alpha: color.a * 1.5);
     for (double x = 0; x < size.width; x += step) {
       for (double y = 0; y < size.height; y += step) {
         canvas.drawCircle(Offset(x, y), 1.5, dotPaint);
@@ -288,4 +377,13 @@ class _GridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GridPainter old) => old.color != color;
+}
+
+class _LocationItem {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  const _LocationItem(this.title, this.subtitle, this.icon, this.color);
 }

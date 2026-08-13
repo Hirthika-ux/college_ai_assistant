@@ -103,7 +103,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
                 color: AppColors.primary.withValues(alpha: 0.05)))),
 
           SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
             child: Column(
               children: [
                 // Arc card
@@ -237,6 +237,15 @@ class _AttendanceScreenState extends State<AttendanceScreen>
               ],
             ),
           ),
+          if (_percentage >= 85)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text('🎉 Keep up the great work!',
+                style: GoogleFonts.inter(
+                  fontSize: 12, fontWeight: FontWeight.w600,
+                  color: AppColors.success))
+              .animate().fade(duration: 400.ms).scale(begin: const Offset(0.8, 0.8), end: const Offset(1.0, 1.0), curve: Curves.easeOutBack),
+            ),
         ],
       ),
     );

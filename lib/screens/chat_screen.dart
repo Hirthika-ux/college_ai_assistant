@@ -1,3 +1,4 @@
+import 'package:permission_handler/permission_handler.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,9 +14,6 @@ import '../themes/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import '../models/models.dart';
 import 'about_screen.dart';
-import 'attendance_screen.dart';
-import 'navigation_screen.dart';
-import 'settings_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -66,16 +64,23 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   // ── Speech ──────────────────────────────────────────────────
 
   void _initSpeech() async {
-    try {
-      _speechEnabled = await _speech.initialize(
-        onStatus: (s) { if (!mounted) return; },
-        onError:  (e) { if (!mounted) return; },
-      );
-      if (mounted) setState(() {});
-    } catch (_) {}
+  final status = await Permission.microphone.request();
+  if (status != PermissionStatus.granted) {
+    _speechEnabled = false;
+    if (mounted) setState(() {});
+    return;
   }
+  try {
+    _speechEnabled = await _speech.initialize(
+      onStatus: (s) { if (!mounted) return; },
+      onError:  (e) { if (!mounted) return; },
+    );
+    if (mounted) setState(() {});
+  } catch (_) {}
+}
 
   void _startListening() async {
+    HapticFeedback.mediumImpact();
     if (!_speechEnabled) return;
     setState(() => _isListening = true);
     _micPulseController.repeat(reverse: true);
@@ -123,6 +128,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   // ── Send Message ─────────────────────────────────────────────
 
   void _sendMessage({String? customText}) {
+    HapticFeedback.lightImpact();
     final text = (customText ?? _controller.text).trim();
     if (text.isEmpty) return;
     if (customText == null) _controller.clear();
@@ -133,13 +139,52 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
     _replyTimer?.cancel();
     _replyTimer = Timer(const Duration(milliseconds: 1300), () {
-      final fallbackLang =
-          _voiceLocale == 'ta_IN' ? AppLanguage.tamil : AppLanguage.english;
-      final reply = MockDataService.getMockAIResponse(text, fallbackLang);
-      ChatService.instance.addMessageToActiveSession(reply, false);
-      if (mounted) {
-        setState(() => _isAiTyping = false);
-        _scrollToBottom();
+      try {
+        final fallbackLang =
+            _voiceLocale == 'ta_IN' ? AppLanguage.tamil : AppLanguage.english;
+        final reply = MockDataService.getMockAIResponse(text, fallbackLang);
+        ChatService.instance.addMessageToActiveSession(reply, false);
+      } catch (_) {
+        ChatService.instance.addMessageToActiveSession(
+            "Sorry, I couldn't process that. Please try again.", false);
+      } finally {
+        if (mounted) {
+          setState(() => _isAiTyping = false);
+          _scrollToBottom();
+        }
+      }
+    });
+  }
+
+  void _regenerateResponse() {
+    final active = ChatService.instance.activeSessionNotifier.value;
+    if (active == null || active.messages.isEmpty) return;
+
+    final lastUserMsg = active.messages.lastWhere(
+      (m) => m.isUser,
+      orElse: () => ChatMessage(id: '', text: '', isUser: true, timestamp: DateTime.now()),
+    );
+    if (lastUserMsg.text.isEmpty) return;
+
+    ChatService.instance.removeLastMessageFromActiveSession();
+
+    setState(() => _isAiTyping = true);
+
+    _replyTimer?.cancel();
+    _replyTimer = Timer(const Duration(milliseconds: 700), () {
+      try {
+        final fallbackLang =
+            _voiceLocale == 'ta_IN' ? AppLanguage.tamil : AppLanguage.english;
+        final reply = MockDataService.getMockAIResponse(lastUserMsg.text, fallbackLang);
+        ChatService.instance.addMessageToActiveSession(reply, false);
+      } catch (_) {
+        ChatService.instance.addMessageToActiveSession(
+            "Sorry, I couldn't process that. Please try again.", false);
+      } finally {
+        if (mounted) {
+          setState(() => _isAiTyping = false);
+          _scrollToBottom();
+        }
       }
     });
   }
@@ -446,6 +491,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           : Colors.grey.shade400,
                       onTap: () => _toggleSpeak(msg.id, msg.text),
                     ),
+                    const SizedBox(width: 4),
+                    _actionBtn(
+                      icon: Icons.refresh_rounded,
+                      tooltip: 'Regenerate',
+                      color: Colors.grey.shade400,
+                      onTap: () => _regenerateResponse(),
+                    ),
                   ],
                 ),
               ],
@@ -453,7 +505,12 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           ),
         ],
       ),
-    ).animate().fade(duration: 300.ms);
+    ).animate().fade(duration: 300.ms).scale(
+      begin: const Offset(0.96, 0.96),
+      end: const Offset(1.0, 1.0),
+      duration: 300.ms,
+      curve: Curves.easeOutBack,
+    );
   }
 
   Widget _actionBtn({
@@ -501,7 +558,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 color: Colors.white, size: 17),
           ),
           const SizedBox(width: 12),
-          const TypingIndicator(),
+          const ShimmerBubble(),
         ],
       ),
     );
@@ -649,13 +706,23 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             child: GestureDetector(
               onTap: _speechEnabled
                   ? (_isListening ? _stopListening : _startListening)
-                  : () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Voice input not available'),
-                          duration: Duration(seconds: 1),
-                        ),
-                      );
+                  : () async {
+                      final status = await Permission.microphone.status;
+                      if (status.isPermanentlyDenied) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Text('Microphone permission denied. Enable it in Settings.'),
+                            action: SnackBarAction(
+                              label: 'Settings',
+                              onPressed: () => openAppSettings(),
+                            ),
+                            duration: const Duration(seconds: 4),
+                          ),
+                        );
+                      } else {
+                        _initSpeech();
+                      }
                     },
               child: Container(
                 width: 40,
@@ -906,11 +973,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       const Divider(height: 14),
                     ],
 
-                    // Tools
+                    // About
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                       child: Text(
-                        'TOOLS',
+                        'MORE',
                         style: GoogleFonts.inter(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
@@ -918,46 +985,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           color: Colors.grey.shade500,
                         ),
                       ),
-                    ),
-                    _drawerTile(
-                      icon: Icons.analytics_outlined,
-                      label: 'Attendance Analyzer',
-                      isDark: isDark,
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const AttendanceScreen()),
-                        );
-                      },
-                    ),
-                    _drawerTile(
-                      icon: Icons.map_outlined,
-                      label: '3D Campus Map',
-                      isDark: isDark,
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const NavigationScreen()),
-                        );
-                      },
-                    ),
-                    const Divider(height: 14),
-                    _drawerTile(
-                      icon: Icons.settings_outlined,
-                      label: 'Settings',
-                      isDark: isDark,
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const SettingsScreen()),
-                        );
-                      },
                     ),
                     _drawerTile(
                       icon: Icons.info_outline_rounded,

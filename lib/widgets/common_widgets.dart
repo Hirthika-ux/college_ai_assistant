@@ -356,6 +356,73 @@ class _TypingIndicatorState extends State<TypingIndicator>
   }
 }
 
+// ── Shimmer Skeleton Loader ──────────────────────────────────
+class ShimmerBubble extends StatefulWidget {
+  const ShimmerBubble({super.key});
+
+  @override
+  State<ShimmerBubble> createState() => _ShimmerBubbleState();
+}
+
+class _ShimmerBubbleState extends State<ShimmerBubble>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseColor = isDark ? const Color(0xFF3A3A3A) : const Color(0xFFE0E0E0);
+    final highlightColor = isDark ? const Color(0xFF4A4A4A) : const Color(0xFFF0F0F0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _shimmerLine(220, baseColor, highlightColor),
+        const SizedBox(height: 8),
+        _shimmerLine(160, baseColor, highlightColor),
+        const SizedBox(height: 8),
+        _shimmerLine(190, baseColor, highlightColor),
+      ],
+    );
+  }
+
+  Widget _shimmerLine(double width, Color base, Color highlight) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, __) {
+        return Container(
+          width: width,
+          height: 12,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            gradient: LinearGradient(
+              begin: Alignment(-1.0 + _controller.value * 3, 0),
+              end: Alignment(0.0 + _controller.value * 3, 0),
+              colors: [base, highlight, base],
+              stops: const [0.0, 0.5, 1.0],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 // ── Chip Filter Bar ───────────────────────────────────────────
 class ChipFilterBar extends StatelessWidget {
   final List<String> labels;

@@ -94,7 +94,7 @@ class SettingsScreen extends StatelessWidget {
           ),
 
           SliverPadding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 // Appearance
@@ -117,7 +117,8 @@ class SettingsScreen extends StatelessWidget {
                         isDark: isDark,
                         trailing: Switch.adaptive(
                           value: mode == ThemeMode.dark,
-                          activeColor: AppColors.primary,
+                          activeTrackColor: AppColors.primary,
+                          activeThumbColor: Colors.white,
                           onChanged: (val) => MyApp.themeNotifier.value =
                               val ? ThemeMode.dark : ThemeMode.light,
                         ),
@@ -186,7 +187,8 @@ class SettingsScreen extends StatelessWidget {
                         isDark: isDark,
                         trailing: Switch.adaptive(
                           value: enabled,
-                          activeColor: AppColors.primary,
+                          activeTrackColor: AppColors.primary,
+                          activeThumbColor: Colors.white,
                           onChanged: (v) =>
                               SettingsService.instance.soundEffects.value = v,
                         ),

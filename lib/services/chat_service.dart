@@ -99,6 +99,25 @@ class ChatService {
         .toList();
   }
 
+  void removeLastMessageFromActiveSession() {
+    final active = activeSessionNotifier.value;
+    if (active == null || active.messages.isEmpty) return;
+
+    final updatedMessages = List<ChatMessage>.from(active.messages);
+    if (updatedMessages.isNotEmpty && !updatedMessages.last.isUser) {
+      updatedMessages.removeLast();
+    }
+    final updatedSession = active.copyWith(
+      messages: updatedMessages,
+      lastUpdated: DateTime.now(),
+    );
+
+    activeSessionNotifier.value = updatedSession;
+    sessionsNotifier.value = sessionsNotifier.value
+        .map((s) => s.id == active.id ? updatedSession : s)
+        .toList();
+  }
+
   void selectSession(String id) {
     ChatSession? session;
     for (final s in sessionsNotifier.value) {
