@@ -29,7 +29,8 @@ class _SplashScreenState extends State<SplashScreen>
       if (!mounted) return;
       final prefs = await SharedPreferences.getInstance();
       final hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
-      if (!mounted) return;
+      debugPrint('DEBUG READ: hasSeenOnboarding = $hasSeenOnboarding');
+        if (!mounted) return;
 
       Navigator.pushReplacement(
         context,

@@ -95,8 +95,7 @@ class MockDataService {
     }
 
     // ── Attendance ──
-    if (_has(msg, ['attendance','absent','shortage','condonation','75','percentage','bunk','miss class','skip'])) {
-      // Check if they give specific numbers
+    if (_has(msg, ['attendance','absent','shortage','condonation','75','percentage','bunk','miss class','skip','leave','sick leave','od','on duty'])) {
       final numMatch = RegExp(r'(\d+)\s*(out of|/)\s*(\d+)').firstMatch(msg);
       if (numMatch != null) {
         final attended = int.tryParse(numMatch.group(1) ?? '') ?? 0;
@@ -104,19 +103,68 @@ class MockDataService {
         final pct      = (attended / total * 100);
         return _attendanceCalculation(attended, total, pct);
       }
-      return '📊 **Attendance Policy**\n\n'
-          '**Minimum required: 75%**\n\n'
-          '**Status breakdown:**\n'
-          '• ✅ **≥ 85%** — Excellent. You can miss a few classes safely.\n'
-          '• ✅ **75–84%** — Safe, but stay regular.\n'
-          '• ⚠️ **65–74%** — Borderline. Approach your HOD with a medical certificate.\n'
-          '• 🔴 **60–64%** — Apply for **Condonation** with Principal approval.\n'
-          '• ❌ **< 60%** — Not eligible for exams. Must repeat the semester.\n\n'
-          '**How to recover:**\n'
-          '• Get **OD (On Duty)** letters for events, fests, competitions\n'
-          '• Submit **medical certificates** for illness absences promptly\n'
-          '• Check daily attendance on the **Student Portal**\n\n'
-          '💡 **Quick calculator:** Tell me your attended and total classes, e.g. "32 out of 40" and I\'ll calculate your risk instantly!';
+      return '📊 **Attendance, Leave & Condonation Policy**\n\n'
+          '**Attendance Rules:**\n'
+          '• Students must attend all classes without fail\n'
+          '• Marked absent if not present when attendance is taken — late comers are NOT granted attendance\n'
+          '• Each day has 2 sessions: Session 1 (Hours I, II, III) and Session 2 (Hours IV, V)\n'
+          '• Missing even 1 hour in a session counts as **half-day absence**\n'
+          '• Percentage is calculated on days attended, not hours\n'
+          '• **Minimum 75% attendance** required to write Summative Examinations\n\n'
+          '**Leave Application:**\n'
+          '• Submit to Principal through HoD, signed by parents (hostel students: Warden\'s signature accepted)\n'
+          '• Apply at least 1 day in advance\n'
+          '• Emergency leave: same-day application via parents/messenger/WhatsApp to mentor or HoD\n'
+          '• Hard copy must be submitted on the day of return\n\n'
+          '**Sick Leave:**\n'
+          '• Notify via parents/messenger/WhatsApp to mentor or HoD on the day of absence\n'
+          '• Hard copy + medical certificate + bills/receipts must be submitted on day of return\n'
+          '• Note: a medical certificate does NOT automatically grant attendance or OD\n\n'
+          '**Fines for Unapproved Absence:**\n'
+          '• ₹5 for half-day, ₹10 for full-day absence\n'
+          '• **10 consecutive days absent** → name removed from rolls; readmission needs HoD application + appearance before Committee/Principal with parents + fine (allowed only once per semester)\n\n'
+          '**Leave on Other Duty (OD):**\n'
+          '• Based on HoD/Coordinator recommendation and Principal\'s approval — for NCC, NSS, Sports, Seminars, intercollegiate events\n'
+          '• OD confirmed only after submitting participation certificate immediately after the event\n'
+          '• Late OD requests are not entertained\n\n'
+          '**Condonation (attendance below 75%):**\n'
+          '• Only via committee recommendation + Principal approval\n'
+          '• **Not eligible** if shortage is due to absence WITHOUT timely leave applications — must repeat semester\n'
+          '• UG: max 2 condonations in 3 years | PG: max 1 in 2 years\n\n'
+          '**Condonation Categories:**\n'
+          '• **75%+** → Eligible to write exam directly\n'
+          '• **70–74.9%** → Pay fine, can write exam\n'
+          '• **65–69.9%** → Pay fine, can write exam\n'
+          '• **50–64.9%** → Can write exam only in a subsequent semester (max twice)\n'
+          '• **Below 50%** → Must redo the semester\n\n'
+          '💡 For leave or condonation, contact your **HoD or mentor** directly. Type your attended and total classes (e.g. "32 out of 40") for an instant risk calculation!';
+    }
+
+    // ── Code of Conduct ──
+    if (_has(msg, ['code of conduct','discipline','dress code','id card','ragging','anti-ragging','anti narcotics','cyber security','mobile phone rule','conduct','rules of college'])) {
+      return '📜 **Code of Conduct for Students**\n\n'
+          '**General:**\n'
+          '• Be courteous, punctual, and maintain dignity with everyone\n'
+          '• Wear your College ID card at all times on campus\n'
+          '• Maintain silence and decorum everywhere in college\n'
+          '• Read notices on notice boards / official email / WhatsApp regularly\n'
+          '• No whistling, quarrelling, fighting, eve-teasing, or ragging — strictly unlawful\n'
+          '• Circular distribution needs prior Principal approval through HoD\n\n'
+          '**Dress Code:**\n'
+          '• Simple, clean, and modest attire appropriate for an academic environment\n\n'
+          '**Cyber Security:**\n'
+          '• Mobile phones restricted in classrooms, labs, and meetings (only with teacher\'s permission for academic/emergency use)\n'
+          '• No photos/videos in class, labs, or meetings\n'
+          '• Photographing other students without consent is an offense\n'
+          '• Posting institution-related content on social media needs Principal\'s approval\n\n'
+          '**Anti-Narcotics:**\n'
+          '• Alcohol, cigarettes, and drugs are strictly prohibited on campus — this is a legal offense\n'
+          '• Report any such activity to the Principal immediately\n\n'
+          '**Anti-Ragging:**\n'
+          '• Follow UGC regulations and the Tamil Nadu Prohibition of Ragging Act 1997\n'
+          '• All students must submit the online anti-ragging undertaking via the UGC portal\n\n'
+          '**Violation Consequences:**\n'
+          'Principal has the right to levy fines, prevent exam eligibility, withhold results, suspend, expel, or initiate legal action based on committee recommendations.';
     }
 
     // ── Regulations ──
@@ -450,7 +498,7 @@ class MockDataService {
     }
 
     // ── Attendance ──
-    if (_has(msg, ['வருகை','ஆஜர்','குறைவு','attendance','absent','shortage','condonation','varugai','kuraivu'])) {
+    if (_has(msg, ['வருகை','ஆஜர்','குறைவு','attendance','absent','shortage','condonation','varugai','kuraivu','விடுப்பு','leave'])) {
       final numMatch = RegExp(r'(\d+)\s*(இல்|out of|/)\s*(\d+)').firstMatch(msg);
       if (numMatch != null) {
         final attended = int.tryParse(numMatch.group(1) ?? '') ?? 0;
@@ -458,18 +506,61 @@ class MockDataService {
         final pct      = (attended / total * 100);
         return _attendanceCalculation(attended, total, pct);
       }
-      return '📊 **வருகைப்பதிவு விதிகள்**\n\n'
-          '**கட்டாய குறைந்தபட்சம்: 75%**\n\n'
-          '**நிலை அட்டவணை:**\n'
-          '• ✅ **85%+** — மிகவும் நல்லது. சில வகுப்புகள் தவிர்க்கலாம்.\n'
-          '• ✅ **75–84%** — பாதுகாப்பாக உள்ளீர்கள்.\n'
-          '• ⚠️ **65–74%** — கவலையான நிலை. HOD-ஐ அணுகவும்.\n'
-          '• 🔴 **60–64%** — Condonation விண்ணப்பிக்கவும்.\n'
-          '• ❌ **60% கீழ்** — தேர்வு எழுத அனுமதியில்லை.\n\n'
-          '**வருகையை மேம்படுத்த:**\n'
-          '• நிகழ்வுகளுக்கு OD சான்றிதழ் பெறவும்\n'
-          '• உடல் நலமின்மைக்கு மருத்துவ சான்றிதழ் சமர்ப்பிக்கவும்\n\n'
-          '💡 உங்கள் வருகையை கணக்கிட: "32 out of 40" என்று சொல்லுங்கள்!';
+      return '📊 **வருகை, விடுப்பு மற்றும் Condonation விதிகள்**\n\n'
+          '**வருகை விதிகள்:**\n'
+          '• அனைத்து வகுப்புகளுக்கும் தவறாமல் வர வேண்டும்\n'
+          '• தாமதமாக வருபவர்களுக்கு வருகை வழங்கப்படாது\n'
+          '• ஒரு நாளில் 2 அமர்வுகள்: அமர்வு 1 (I,II,III மணி), அமர்வு 2 (IV,V மணி)\n'
+          '• ஒரு அமர்வில் 1 மணி நேரம் இல்லாவிட்டாலும் **அரை நாள் இல்லாமை**ஆக கணக்கிடப்படும்\n'
+          '• சதவீதம் நாட்களின் அடிப்படையில் கணக்கிடப்படும்\n'
+          '• தேர்வு எழுத **குறைந்தபட்சம் 75% வருகை** கட்டாயம்\n\n'
+          '**விடுப்பு விண்ணப்பம்:**\n'
+          '• பெற்றோர் கையொப்பத்துடன் HoD வழியாக முதல்வரிடம் சமர்ப்பிக்க வேண்டும் (விடுதி மாணவர்கள்: Warden கையொப்பம் ஏற்கப்படும்)\n'
+          '• குறைந்தது 1 நாள் முன்னதாக விண்ணப்பிக்க வேண்டும்\n'
+          '• அவசரநிலையில் அதே நாளில் பெற்றோர்/WhatsApp வழியாக Mentor அல்லது HoD-க்கு அனுப்பலாம்\n'
+          '• திரும்பிய நாளில் hard copy சமர்ப்பிக்க வேண்டும்\n\n'
+          '**உடல்நலக் குறைவு விடுப்பு:**\n'
+          '• இல்லாத நாளிலேயே பெற்றோர்/WhatsApp வழியாக அறிவிக்க வேண்டும்\n'
+          '• திரும்பிய நாளில் மருத்துவ சான்றிதழ் + hard copy சமர்ப்பிக்க வேண்டும்\n'
+          '• மருத்துவ சான்றிதழ் இருந்தாலும் வருகை/OD தானாக கிடைக்காது\n\n'
+          '**அபராதம்:**\n'
+          '• அரை நாள்: ₹5 | முழு நாள்: ₹10\n'
+          '• **தொடர்ந்து 10 நாட்கள்** இல்லாமை → பெயர் நீக்கம்; HoD வழியாக விண்ணப்பம் + பெற்றோருடன் Committee முன் ஆஜராக வேண்டும் (பருவத்திற்கு ஒரு முறை மட்டும்)\n\n'
+          '**Condonation:**\n'
+          '• கமிட்டி பரிந்துரை + முதல்வர் ஒப்புதலின் பேரில் மட்டும்\n'
+          '• சரியான நேரத்தில் விடுப்பு விண்ணப்பிக்காமல் இருந்தால் **தகுதி இல்லை** — பருவத்தை மீண்டும் படிக்க வேண்டும்\n'
+          '• UG: 3 ஆண்டுகளில் 2 முறை | PG: 2 ஆண்டுகளில் 1 முறை\n\n'
+          '**வகைகள்:**\n'
+          '• 75%+ → நேரடியாக தேர்வு எழுதலாம்\n'
+          '• 70–74.9% / 65–69.9% → அபராதம் செலுத்தி தேர்வு எழுதலாம்\n'
+          '• 50–64.9% → அடுத்த பருவத்தில் மட்டும் (அதிகபட்சம் 2 முறை)\n'
+          '• 50% கீழ் → பருவத்தை மீண்டும் படிக்க வேண்டும்\n\n'
+          '💡 மேலும் விவரங்களுக்கு உங்கள் **HoD அல்லது Mentor**-ஐ தொடர்பு கொள்ளுங்கள்.';
+    }
+
+    // ── Code of Conduct ──
+    if (_has(msg, ['நடத்தை','ஒழுக்கம்','விதிமுறை','dress code','ragging','id card','conduct','uடை','சீருடை'])) {
+      return '📜 **மாணவர் நடத்தை விதிமுறைகள்**\n\n'
+          '**பொதுவான விதிகள்:**\n'
+          '• அனைவரிடமும் மரியாதையுடனும், நேரம் தவறாமலும் நடந்துகொள்ள வேண்டும்\n'
+          '• எப்போதும் College ID அணிய வேண்டும்\n'
+          '• கல்லூரி முழுவதும் அமைதி காக்க வேண்டும்\n'
+          '• Notice board/official email/WhatsApp அறிவிப்புகளை தவறாமல் பார்க்க வேண்டும்\n'
+          '• விசில் அடித்தல், சண்டை, Eve-teasing, Ragging — கண்டிப்பாக தடை\n\n'
+          '**உடை விதி:**\n'
+          '• எளிமையான, சுத்தமான, கல்வி சூழலுக்கு ஏற்ற உடை அணிய வேண்டும்\n\n'
+          '**Cyber Security:**\n'
+          '• வகுப்பு/லேபில் மொபைல் பயன்பாடு கட்டுப்படுத்தப்பட்டுள்ளது (ஆசிரியர் அனுமதியுடன் மட்டும்)\n'
+          '• வகுப்பு/லேபில் புகைப்படம்/வீடியோ எடுக்க தடை\n'
+          '• மற்ற மாணவர்களை அனுமதியின்றி புகைப்படம் எடுப்பது குற்றமாகும்\n'
+          '• கல்லூரி தொடர்பான தகவல்களை Social media-வில் பதிவிட முதல்வர் அனுமதி தேவை\n\n'
+          '**போதைப்பொருள் தடை:**\n'
+          '• மது, சிகரெட், போதைப்பொருள் கல்லூரி வளாகத்தில் முற்றிலும் தடை — இது சட்டப்படி குற்றமாகும்\n\n'
+          '**Ragging எதிர்ப்பு:**\n'
+          '• UGC விதிகள் மற்றும் Tamil Nadu Prohibition of Ragging Act 1997-ஐ பின்பற்ற வேண்டும்\n'
+          '• அனைத்து மாணவர்களும் UGC Anti-Ragging Portal-ல் Online Undertaking சமர்ப்பிக்க வேண்டும்\n\n'
+          '**விதி மீறல் விளைவுகள்:**\n'
+          'முதல்வருக்கு அபராதம் விதிக்கவும், தேர்வு தகுதி நீக்கவும், Suspend/Expel செய்யவும், சட்ட நடவடிக்கை எடுக்கவும் அதிகாரம் உண்டு.';
     }
 
     // ── Regulations ──
